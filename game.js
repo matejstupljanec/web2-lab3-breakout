@@ -35,7 +35,7 @@ const paddle = {
   x: center.x - 110 / 2,
   y: c.height - 20 - 25,
 };
-const PADDLE_SPEED = 9;
+const PADDLE_SPEED = 12;
 
 // pritisak lijeve ili desne strelice za pomak palice
 const keys = {
@@ -45,6 +45,7 @@ const keys = {
 
 // pocetne vrijednosti loptice
 const BALL_SPEED = 5;
+const BALL_MAX_SPEED = 8;
 const ball = {
   width: 20,
   height: 20,
@@ -54,7 +55,7 @@ const ball = {
   dy: -BALL_SPEED,
 };
 
-// trenutni stadij igre ("start", "ongoing", "gameover")
+// trenutni stadij igre ("start", "ongoing", "gameover", "win")
 let gameState = "start";
 let interval = null;
 
@@ -91,6 +92,7 @@ function updateGame() {
   movePaddle();
   drawGame();
   if (gameState === "gameover") drawGameOver();
+  if (gameState === "win") drawWin();
 }
 
 function movePaddle() {
@@ -129,8 +131,18 @@ function moveBall() {
     ) {
       brick.visible = false;
       currentScore++;
+      if (currentScore === BRICK_ROWS * BRICK_COLUMNS) win();
       updateMaxScore();
       ball.dy = -ball.dy;
+      // ubrzanje loptice ako je udarila u kut cigle
+      if (
+        ball.x + ball.width / 2 < brick.x ||
+        ball.x + ball.width / 2 > brick.x + BRICK_WIDTH
+      ) {
+        // da ne postane prebrza loptica
+        if (Math.abs(ball.dx) < BALL_MAX_SPEED) ball.dx *= 1.1;
+        if (Math.abs(ball.dy) < BALL_MAX_SPEED) ball.dy *= 1.1;
+      }
       break;
     }
   }
@@ -158,15 +170,35 @@ function gameOver() {
   updateMaxScore();
 }
 
+// sve cigle su unistene - pobjeda
+function win() {
+  gameState = "win";
+  clearInterval(interval);
+  updateMaxScore();
+}
+
+function drawWin() {
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "yellow";
+  ctx.font = "bold 40px Helvetica";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("CONGRATULATIONS!", center.x, center.y);
+}
+
 // crtanje loptice
 function drawBall() {
   ctx.fillStyle = "white";
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = "gray";
   ctx.fillRect(ball.x, ball.y, ball.width, ball.height);
 }
 
 // crtanje palice
 function drawPaddle() {
   ctx.fillStyle = "white";
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = "gray";
   ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
 }
 
@@ -190,6 +222,7 @@ function drawHomeScreen() {
 
 // crtanje game over teksta
 function drawGameOver() {
+  ctx.shadowBlur = 0;
   ctx.fillStyle = "yellow";
   ctx.font = "bold 40px Helvetica";
   ctx.textAlign = "center";
@@ -204,15 +237,17 @@ function clearCanvas() {
 
 // prikaz trenutnih i maksimalnih bodova
 function drawScore() {
+  ctx.shadowBlur = 0;
+
   ctx.fillStyle = "white";
   ctx.font = "18px Helvetica";
   ctx.textBaseline = "top";
 
   ctx.textAlign = "left";
-  ctx.fillText(`Trenutni broj bodova: ${currentScore}`, 20, 20);
+  ctx.fillText(`Score: ${currentScore}`, 20, 20);
 
   ctx.textAlign = "right";
-  ctx.fillText(`Maksimalni broj bodova: ${maxScore}`, c.width - 100, 20);
+  ctx.fillText(`High score: ${maxScore}`, c.width - 100, 20);
 }
 
 // funkcija za azuriranje max broja bodova
@@ -244,6 +279,8 @@ function setUpBricks() {
 
 // crtanje svih cigli
 function drawBricks() {
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = "gray";
   for (const brick of bricks) {
     if (brick.visible) {
       ctx.fillStyle = brick.color;
