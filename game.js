@@ -26,6 +26,8 @@ const BRICK_COLORS = [
   "255, 255, 153", // zuto
 ];
 
+let bricks = [];
+
 // pocetne vrijednosti palice
 const paddle = {
   width: 110,
@@ -33,7 +35,7 @@ const paddle = {
   x: center.x - 110 / 2,
   y: c.height - 20 - 25,
 };
-const PADDLE_SPEED = 7;
+const PADDLE_SPEED = 9;
 
 // pritisak lijeve ili desne strelice za pomak palice
 const keys = {
@@ -63,6 +65,7 @@ let maxScore = Number(localStorage.getItem("maxScore") || 0);
 document.addEventListener("keydown", (e) => {
   // pokreni igricu
   if (e.code === "Space" && gameState === "start") {
+    setUpBricks();
     interval = setInterval(updateGame, 20);
     gameState = "ongoing";
   }
@@ -111,9 +114,26 @@ function moveBall() {
     ball.dy > 0 &&
     ball.y + ball.height >= paddle.y &&
     ball.x <= paddle.x + paddle.width &&
-    ball.x + ball.width >= paddle.x
+    ball.x + ball.width >= paddle.x &&
+    ball.y < paddle.y
   )
     ball.dy = -Math.abs(ball.dy);
+
+  for (const brick of bricks) {
+    if (!brick.visible) continue;
+    if (
+      ball.x < brick.x + BRICK_WIDTH &&
+      ball.x + ball.width > brick.x &&
+      ball.y < brick.y + BRICK_HEIGHT &&
+      ball.y + ball.height > brick.y
+    ) {
+      brick.visible = false;
+      currentScore++;
+      updateMaxScore();
+      ball.dy = -ball.dy;
+      break;
+    }
+  }
 
   // azuriraj polozaj loptice
   ball.x += ball.dx;
@@ -203,20 +223,31 @@ function updateMaxScore() {
   }
 }
 
-// crtanje svih cigli
-function drawBricks() {
-  let brickStartY = BRICK_START_Y;
+// spremanje podataka o ciglama
+function setUpBricks() {
+  bricks = [];
+  let y = BRICK_START_Y;
   for (let i = 0; i < BRICK_ROWS; i++) {
-    drawLineOfBricks(BRICK_START_X, brickStartY, `rgb(${BRICK_COLORS[i]})`);
-    brickStartY += BRICK_HEIGHT + BRICK_DISTANCE_Y;
+    let x = BRICK_START_X;
+    for (let j = 0; j < BRICK_COLUMNS; j++) {
+      bricks.push({
+        x: x,
+        y: y,
+        color: `rgb(${BRICK_COLORS[i]})`,
+        visible: true,
+      });
+      x += BRICK_WIDTH + BRICK_DISTANCE_X;
+    }
+    y += BRICK_HEIGHT + BRICK_DISTANCE_Y;
   }
 }
 
-// crtanje samo jednog retka cigli s zadanom bojom
-function drawLineOfBricks(x, y, color) {
-  ctx.fillStyle = color;
-  for (let i = 0; i < BRICK_COLUMNS; i++) {
-    ctx.fillRect(x, y, BRICK_WIDTH, BRICK_HEIGHT);
-    x += BRICK_WIDTH + BRICK_DISTANCE_X;
+// crtanje svih cigli
+function drawBricks() {
+  for (const brick of bricks) {
+    if (brick.visible) {
+      ctx.fillStyle = brick.color;
+      ctx.fillRect(brick.x, brick.y, BRICK_WIDTH, BRICK_HEIGHT);
+    }
   }
 }
