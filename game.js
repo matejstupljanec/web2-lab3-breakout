@@ -5,8 +5,7 @@ const c = document.getElementById("myCanvas");
 const ctx = c.getContext("2d");
 
 // srediste x i y osi canvasa
-const centerX = c.width / 2;
-const centerY = c.height / 2;
+const center = { x: c.width / 2, y: c.height / 2 };
 
 // broj cigli
 const BRICK_ROWS = 5;
@@ -27,55 +26,128 @@ const BRICK_COLORS = [
   "255, 255, 153", // zuto
 ];
 
-// palica konstante
-const PADDLE_WIDTH = 110;
-const PADDLE_HEIGHT = 20;
+// pocetne vrijednosti palice
+const paddle = {
+  width: 110,
+  height: 20,
+  x: center.x - 110 / 2,
+  y: c.height - 20 - 25,
+};
+const PADDLE_SPEED = 7;
 
-// loptica konstante
-const BALL_SIZE = 20;
-const BALL_SPEED = 0;
+// pritisak lijeve ili desne strelice za pomak palice
+const keys = {
+  left: false,
+  right: false,
+};
 
-// trenutni stadij igre ("start", "ongoing")
+// pocetne vrijednosti loptice
+const BALL_SPEED = 5;
+const ball = {
+  width: 20,
+  height: 20,
+  x: center.x - 20 / 2,
+  y: paddle.y - 20,
+  dx: Math.random() < 0.5 ? BALL_SPEED : -BALL_SPEED, // slucajan odabir ide li lijevo ili desno
+  dy: -BALL_SPEED,
+};
+
+// trenutni stadij igre ("start", "ongoing", "gameover")
 let gameState = "start";
+let interval = null;
 
 // evidentiranje bodova
 let currentScore = 0;
 let maxScore = Number(localStorage.getItem("maxScore") || 0);
 
-// listener koji pokrece igricu na space
 document.addEventListener("keydown", (e) => {
+  // pokreni igricu
   if (e.code === "Space" && gameState === "start") {
-    clearCanvas();
-    drawBricks();
-    drawScore();
-    drawPaddle();
-    drawBall();
+    interval = setInterval(updateGame, 20);
     gameState = "ongoing";
   }
+
+  // pritisak lijeve strelice
+  if (e.code === "ArrowLeft" && gameState === "ongoing") keys.left = true;
+
+  // pritisak desne strel ice
+  if (e.code === "ArrowRight" && gameState === "ongoing") keys.right = true;
 });
 
+document.addEventListener("keyup", (e) => {
+  // pritisak lijeve strelice
+  if (e.code === "ArrowLeft" && gameState === "ongoing") keys.left = false;
+
+  // pritisak desne strelice
+  if (e.code === "ArrowRight" && gameState === "ongoing") keys.right = false;
+});
+
+// petlja koja iscrtava frame
+function updateGame() {
+  moveBall();
+  movePaddle();
+  drawGame();
+  if (gameState === "gameover") drawGameOver();
+}
+
+function movePaddle() {
+  if (keys.left) paddle.x = Math.max(0, paddle.x - PADDLE_SPEED);
+  else if (keys.right)
+    paddle.x = Math.min(c.width - paddle.width, paddle.x + PADDLE_SPEED);
+}
+
+function moveBall() {
+  // lijevi rub
+  if (ball.x <= 0) ball.dx = Math.abs(ball.dx);
+  // desni rub
+  else if (ball.x + ball.width >= c.width) ball.dx = -Math.abs(ball.dx);
+
+  // gornji rub
+  if (ball.y <= 0) ball.dy = Math.abs(ball.dy);
+  // donji rub
+  else if (ball.y >= c.height) gameOver();
+  // odbijanje loptice od palice
+  if (
+    ball.dy > 0 &&
+    ball.y + ball.height >= paddle.y &&
+    ball.x <= paddle.x + paddle.width &&
+    ball.x + ball.width >= paddle.x
+  )
+    ball.dy = -Math.abs(ball.dy);
+
+  // azuriraj polozaj loptice
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+}
+
 drawHomeScreen();
+
+// nacrtaj sve potrebne elemente
+function drawGame() {
+  clearCanvas();
+  drawBricks();
+  drawScore();
+  drawPaddle();
+  drawBall();
+}
+
+// zaustavljanje igrice - game over
+function gameOver() {
+  gameState = "gameover";
+  clearInterval(interval);
+  updateMaxScore();
+}
 
 // crtanje loptice
 function drawBall() {
   ctx.fillStyle = "white";
-  ctx.fillRect(
-    centerX - BALL_SIZE / 2,
-    c.height - PADDLE_HEIGHT - 25 - BALL_SIZE,
-    BALL_SIZE,
-    BALL_SIZE,
-  );
+  ctx.fillRect(ball.x, ball.y, ball.width, ball.height);
 }
 
 // crtanje palice
 function drawPaddle() {
   ctx.fillStyle = "white";
-  ctx.fillRect(
-    centerX - PADDLE_WIDTH / 2,
-    c.height - PADDLE_HEIGHT - 25,
-    PADDLE_WIDTH,
-    PADDLE_HEIGHT,
-  );
+  ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
 }
 
 // crtanje pocetne stranice s tekstom
@@ -85,11 +157,15 @@ function drawHomeScreen() {
   ctx.font = "bold 36px Helvetica";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("BREAKOUT", centerX, centerY);
+  ctx.fillText("BREAKOUT", center.x, center.y);
 
   // crtanje teksta za start igrice s zadanim svojstvima
   ctx.font = "italic bold 18px Helvetica";
-  ctx.fillText("Press SPACE to begin", centerX, centerY + 36 / 2 + 10 + 18 / 2);
+  ctx.fillText(
+    "Press SPACE to begin",
+    center.x,
+    center.y + 36 / 2 + 10 + 18 / 2,
+  );
 }
 
 // crtanje game over teksta
@@ -98,7 +174,7 @@ function drawGameOver() {
   ctx.font = "bold 40px Helvetica";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("GAME OVER", centerX, centerY);
+  ctx.fillText("GAME OVER", center.x, center.y);
 }
 
 // makni sve crteze iz canvasa
