@@ -100,6 +100,7 @@ function updateGame() {
   if (gameState === "win") drawWin();
 }
 
+// funckija koja odreduje polozaj loptice, brzinu i sudare s palicom i ciglama
 function moveBall() {
   // lijevi rub
   if (ball.x <= 0) ball.dx = Math.abs(ball.dx);
