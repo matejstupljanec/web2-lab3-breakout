@@ -74,14 +74,21 @@ drawHomeScreen();
 document.addEventListener("keydown", (e) => {
   // pokreni igricu
   if (e.code === "Space" && gameState === "start") {
+    e.preventDefault(); // sprjecavanje slucajnog skrolanja stranice
     setUpBricks();
     interval = setInterval(updateGame, 20);
     gameState = "ongoing";
   }
   // pritisak lijeve strelice
-  if (e.code === "ArrowLeft" && gameState === "ongoing") keys.left = true;
+  if (e.code === "ArrowLeft" && gameState === "ongoing") {
+    e.preventDefault();
+    keys.left = true;
+  }
   // pritisak desne strelice
-  if (e.code === "ArrowRight" && gameState === "ongoing") keys.right = true;
+  if (e.code === "ArrowRight" && gameState === "ongoing") {
+    e.preventDefault();
+    keys.right = true;
+  }
 });
 
 document.addEventListener("keyup", (e) => {
@@ -100,7 +107,7 @@ function updateGame() {
   if (gameState === "win") drawWin();
 }
 
-// funckija koja odreduje polozaj loptice, brzinu i sudare s palicom i ciglama
+// funkcija koja odreduje polozaj loptice, brzinu i sudare s palicom i ciglama
 function moveBall() {
   // lijevi rub
   if (ball.x <= 0) ball.dx = Math.abs(ball.dx);
@@ -111,6 +118,7 @@ function moveBall() {
   if (ball.y <= 0) ball.dy = Math.abs(ball.dy);
   // donji rub
   else if (ball.y >= c.height) gameOver();
+
   // odbijanje loptice od palice
   if (
     ball.dy > 0 &&
@@ -211,13 +219,13 @@ function clearCanvas() {
 function drawHomeScreen() {
   // crtanje imena igrice s zadanim svojstvima
   ctx.fillStyle = "white";
-  ctx.font = "bold 36px Helvetica";
+  ctx.font = "bold 36px Helvetica, Verdana";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("BREAKOUT", center.x, center.y);
 
   // crtanje teksta za start igrice s zadanim svojstvima
-  ctx.font = "italic bold 18px Helvetica";
+  ctx.font = "italic bold 18px Helvetica, Verdana";
   ctx.fillText(
     "Press SPACE to begin",
     center.x,
@@ -267,7 +275,7 @@ function drawScore() {
   ctx.shadowBlur = 0;
 
   ctx.fillStyle = "white";
-  ctx.font = "18px Helvetica";
+  ctx.font = "18px Helvetica, Verdana";
   ctx.textBaseline = "top";
 
   ctx.textAlign = "left";
@@ -281,7 +289,7 @@ function drawScore() {
 function drawWin() {
   ctx.shadowBlur = 0;
   ctx.fillStyle = "yellow";
-  ctx.font = "bold 40px Helvetica";
+  ctx.font = "bold 40px Helvetica, Verdana";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("CONGRATULATIONS!", center.x, center.y);
@@ -291,7 +299,7 @@ function drawWin() {
 function drawGameOver() {
   ctx.shadowBlur = 0;
   ctx.fillStyle = "yellow";
-  ctx.font = "bold 40px Helvetica";
+  ctx.font = "bold 40px Helvetica, Verdana";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("GAME OVER", center.x, center.y);
